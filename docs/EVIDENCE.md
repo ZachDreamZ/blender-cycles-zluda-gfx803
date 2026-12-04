@@ -99,7 +99,7 @@ Measured after removing the patch, on the same .blend files, same seed, 256 spp:
 | torture_vol | 0.9996 | **1.0000** |
 
 The old kernel is kept for comparison as `out/cycles_kernel.area-patch.ptx`
-(SHA256 prefix `DE6DD8043BD436A5`). Nothing in `src_patch/` is used by the final build.
+(SHA256 prefix `DE6DD8043BD436A5`). No part of that patch survives in the final build.
 
 ## Verification matrix (final kernel)
 
