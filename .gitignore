@@ -5,3 +5,6 @@ out/
 __pycache__/
 *.pyc
 *.orig
+
+# Release artefacts: rebuild with installer/build_installer.ps1 and make_manual_zip.ps1.
+dist/

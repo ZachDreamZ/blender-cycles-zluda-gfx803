@@ -1,5 +1,10 @@
 # Cycles path tracing on an AMD RX 590 (gfx803) through ZLUDA
 
+> **Just want it working?** [Download `Setup-Cycles-GPU.exe`](../../releases/latest), double-click,
+> render. It finds Blender 5.3, installs four files, and hash-checks each one. Copy-by-hand
+> instructions, a drop-in zip, uninstall and troubleshooting are in
+> **[docs/INSTALL.md](docs/INSTALL.md)**.
+
 Blender 5.3 ships Cycles kernels for CUDA (SASS cubins), HIP (gfx1010+) and oneAPI. A Polaris card
 such as the **RX 590 is gfx803**, which none of those cover. ZLUDA can translate CUDA to HIP on
 gfx803, but it only accepts **PTX**, and Blender ships **SASS**.
@@ -36,6 +41,32 @@ Both engines on the same card: EEVEE runs on Vulkan, Cycles runs through ZLUDA.
 
 ![EEVEE on Vulkan, Cycles on GPU, Cycles on CPU](docs/images/eevee-vulkan.png)
 
+## Install
+
+Windows 10/11 x64, **Blender 5.3.x**, an AMD **gfx803** card (RX 470 / 480 / 570 / 580 / 590,
+RX 550 / 560, R9 Fury / Nano), with the AMD Adrenalin driver already installed.
+
+**Option A — one click.** Download **`Setup-Cycles-GPU.exe`** from
+[Releases](../../releases/latest) and run it. It locates Blender 5.3, prints exactly what it will
+change, installs, and verifies every file against a SHA-256 compiled into the exe. Other switches:
+`--check`, `--uninstall`, `--blender <dir>`, `--no-guard`.
+
+**Option B — copy four files.** Download **`ZLUDA-Cycles-5.3-manual.zip`** and copy:
+
+| from the zip (or your driver) | to |
+|---|---|
+| `nvcuda.dll` | `<Blender>\nvcuda.dll` |
+| `kernel_sm_86.cubin.zst` | `<Blender>\5.3\scripts\addons_core\cycles\lib\` |
+| `gpu_guard.py` | `<Blender>\5.3\scripts\startup\` |
+| `C:\Windows\System32\amd_comgr.dll` | `<Blender>\amd_comgr_2.dll` |
+
+Full walkthrough, what each file does, uninstall and troubleshooting:
+**[docs/INSTALL.md](docs/INSTALL.md)**.
+
+The first Cycles render waits 2–3 minutes while ZLUDA JIT-compiles the kernel for your card; it is
+cached per kernel hash afterwards. The startup guard is optional — delete `gpu_guard.py` if you
+would rather pick the device yourself.
+
 ## What had to be solved
 
 1. **Driver-version gate.** Blender 5.3 requires `CUDA driver version 580+`; ZLUDA reports 12040.
@@ -71,7 +102,7 @@ reference. `tools/gputest.py` is that oracle, generalised.
 | and/or rewrite | 136 | 132 | 0.985 |
 | **abs/neg/setp/selp, sign source first** | **136** | **0** | **0.000000** |
 
-## Usage
+## Build it yourself
 
 Prerequisites: Blender 5.3 installed, ZLUDA 3.9.6 (`rocm5`) unpacked next to `blender.exe` together
 with `amd_comgr_2.dll`, and the CUDA NVRTC 12.x redistributable.
@@ -109,10 +140,13 @@ an install-level startup script.
 
 ```
 scripts/         build pipeline: prepare_tree -> build_kernel -> fix_copysign -> strip_surface -> install
+installer/       Setup-Cycles-GPU.exe source, its build script, the startup guard, the manual zip files
 shim/            NVRTC pre-include shims (NVRTC ships no <stdint.h>)
 tools/           the driver-level oracle (gputest.py), a verification render, image comparison
+docs/INSTALL.md  one-click install, manual copy, uninstall, troubleshooting
 docs/EVIDENCE.md full measured evidence: verification matrix, isolation experiments, negative results
 docs/images/     the labelled comparison sheets used in this README
+third_party/     upstream ZLUDA licence texts, for the DLL redistributed in releases
 ```
 
 ## A false lead worth recording
@@ -141,5 +175,17 @@ This is a workaround at the PTX level. The durable fixes are upstream:
 
 ## License
 
-The scripts and tools are GPL-2.0-or-later. Nothing is redistributed here: no Blender binary, ZLUDA
-binary, driver binary or compiled kernel. See `NOTICE.md`.
+The scripts, installer and tools are GPL-2.0-or-later. The release assets are the only binaries
+published here:
+
+- **`nvcuda.dll`** — ZLUDA 3.9.6 `rocm5` (Apache-2.0 OR MIT), with two bytes patched to report
+  CUDA 13.0. Upstream licence texts are in `third_party/zluda/`; the patch is described in
+  `installer/manual/nvcuda-PATCHED.txt` and reproducible with `patch_nvcuda.ps1`.
+- **`kernel_sm_86.cubin.zst`** — the Cycles kernel compiled from Blender's own Cycles sources,
+  GPL-2.0-or-later. Its complete corresponding source is the Cycles tree shipped inside your own
+  Blender install plus this repo's rewrite scripts and the exact NVRTC command line — see
+  `NOTICE.md`.
+- **`amd_comgr_2.dll`** is never redistributed. Both install paths copy it from the AMD driver
+  already on the machine.
+
+See `NOTICE.md`.

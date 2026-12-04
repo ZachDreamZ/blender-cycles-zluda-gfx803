@@ -165,6 +165,52 @@ Byte-identical check: decompressing the installed `.zst` reproduces the built PT
 
 First ZLUDA JIT after a kernel change takes ~150–175 s and is cached per kernel hash afterwards.
 
+## Negative result: Blender's own PTX kernel
+
+Blender 5.3 also ships `kernel_compute_75.ptx.zst` — PTX, not SASS. If that could be installed
+directly, the NVRTC build would disappear from this pipeline. It cannot, and the failure is worth
+recording precisely.
+
+Measured on that file:
+
+| property | value |
+|---|---|
+| decompressed | 13,085,789 B |
+| `.version` / `.target` | 8.8 / sm_75 |
+| `.entry` count | 78 |
+| `copysign.f32` sites | 617 |
+| `suld` / `sust` | 1 / 7 |
+
+The same two rewrites used for the working kernel (`fix_copysign.py`, `strip_surface.py`) apply
+cleanly: 13,166,085 B out, 617 `copysign` sites rewritten, `suld` zeroed, 7 `sust` dropped, 30
+`tex.` kept, compressed to 1,263,727 B into the kernel slot.
+
+It does not render. `cuModuleLoadData` still reports success, then **all 78** `cuModuleGetFunction`
+lookups return 500 — every entry, including `kernel_gpu_integrator_reset` — and the render aborts:
+
+```
+ERROR Not found in cuModuleGetFunction(&kernel.function, cuModule, function_name.c_str())
+ERROR Unable to load kernel kernel_gpu_integrator_reset
+```
+
+Three things this rules out:
+
+- **Not a name mismatch.** The PTX declares exactly the 78 `.entry` names Blender looks up, at the
+  same `.version 8.8` and `address_size 64` as the working module.
+- **Not a comgr or HIP rejection.** Those happen during JIT; this failure lands 1.75 s into the
+  process, against the 150–175 s a real kernel change costs, so the module never reaches HIP.
+- **Not fixable by the existing rewrites.** They were applied and changed nothing about the outcome.
+
+The rejection is inside ZLUDA's PTX front end. This ZLUDA build exposes no debug log for that
+stage (`ZLUDA_COMGR_LOG_LEVEL` only covers the later comgr step), so the root cause is **not
+established**. The one clean difference from the working kernel is provenance: this module comes
+from CUDA 12.9 / NVVM targeting `sm_75`, while the working one is NVRTC 12.x output for `sm_86`. A
+parser limitation tied to that older compiler's output is the obvious hypothesis, and it is
+unverified.
+
+Practical consequence for users: none — both install paths ship the working kernel. For the
+pipeline it means `build_kernel.py` cannot be replaced by a text rewrite of Blender's shipped PTX.
+
 ## EEVEE on the same card
 
 `eevee_torture_hi.png`: 2560×1920, 512 samples, `BLENDER_EEVEE`, backend `VULKAN`.

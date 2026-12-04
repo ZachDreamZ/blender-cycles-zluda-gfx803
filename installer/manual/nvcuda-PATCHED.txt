@@ -1,0 +1,24 @@
+nvcuda.dll in this zip
+======================
+
+  ZLUDA 3.9.6, "rocm5" build, from https://github.com/lshqqytiger/ZLUDA/releases
+  License: Apache-2.0 OR MIT (see third_party/zluda in the repository)
+
+  upstream (pristine)   SHA256 83B59574879844184A82737D877B0FDDB5F2951D4B65744E91151A115C250242
+  this file (patched)   SHA256 2F850F2430177F51ADA12E8AE7B62609BAAEC35E533B98EF86D34079660766F1
+
+Both files are 10,313,216 bytes. Exactly two bytes differ, at file offsets 0xB82 and 0xB83,
+inside a six-byte instruction at 0xB80:
+
+      c7 01 08 2f 00 00     mov dword ptr [rcx], 0x2F08   ; cuDriverGetVersion -> 12040
+      c7 01 c8 32 00 00     mov dword ptr [rcx], 0x32C8   ; cuDriverGetVersion -> 13000
+
+Blender 5.3 refuses a CUDA driver below 580 (CUDA 13.0). 13000 is reported so the device is
+accepted; nothing else about the DLL is changed.
+
+To verify yourself, or to build it from the pristine download:
+
+    powershell -ExecutionPolicy Bypass -File patch_nvcuda.ps1 <path>\nvcuda.dll
+
+The script will not touch a file unless the unpatched pattern occurs exactly once. It keeps a
+.orig backup and is safe to run twice; on the copy in this zip it prints "already patched".
