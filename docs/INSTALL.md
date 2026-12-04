@@ -58,6 +58,8 @@ What it installs:
 The first Cycles render after installing waits ~2–3 minutes while ZLUDA JIT-compiles the kernel for
 your card. Every render after that is normal speed — the compiled result is cached by kernel hash.
 
+![The published exe run against a stock tree, then uninstalled](images/installer.png)
+
 ---
 
 ## Option B — manual copy

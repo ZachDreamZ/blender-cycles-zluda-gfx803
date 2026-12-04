@@ -1,6 +1,6 @@
 # Cycles path tracing on an AMD RX 590 (gfx803) through ZLUDA
 
-> **Just want it working?** [Download `Setup-Cycles-GPU.exe`](../../releases/latest), double-click,
+> **Just want it working?** [Download `Setup-Cycles-GPU.exe`](https://github.com/ZachDreamZ/blender-cycles-zluda-gfx803/releases/latest), double-click,
 > render. It finds Blender 5.3, installs four files, and hash-checks each one. Copy-by-hand
 > instructions, a drop-in zip, uninstall and troubleshooting are in
 > **[docs/INSTALL.md](docs/INSTALL.md)**.
@@ -47,9 +47,10 @@ Windows 10/11 x64, **Blender 5.3.x**, an AMD **gfx803** card (RX 470 / 480 / 570
 RX 550 / 560, R9 Fury / Nano), with the AMD Adrenalin driver already installed.
 
 **Option A — one click.** Download **`Setup-Cycles-GPU.exe`** from
-[Releases](../../releases/latest) and run it. It locates Blender 5.3, prints exactly what it will
-change, installs, and verifies every file against a SHA-256 compiled into the exe. Other switches:
-`--check`, `--uninstall`, `--blender <dir>`, `--no-guard`.
+[Releases](https://github.com/ZachDreamZ/blender-cycles-zluda-gfx803/releases/latest) and run it.
+It locates Blender 5.3, prints exactly what it will change, installs, and verifies every file
+against a SHA-256 compiled into the exe. Other switches: `--check`, `--uninstall`,
+`--blender <dir>`, `--no-guard`.
 
 **Option B — copy four files.** Download **`ZLUDA-Cycles-5.3-manual.zip`** and copy:
 
@@ -66,6 +67,12 @@ Full walkthrough, what each file does, uninstall and troubleshooting:
 The first Cycles render waits 2–3 minutes while ZLUDA JIT-compiles the kernel for your card; it is
 cached per kernel hash afterwards. The startup guard is optional — delete `gpu_guard.py` if you
 would rather pick the device yourself.
+
+![One-click install, measured on a stock Blender 5.3 tree](docs/images/installer.png)
+
+That sheet is the published exe run against a hand-restored stock tree, not a mock-up: `--check`
+says exit 1 before, install exits 0, Cycles renders on the GPU, EEVEE still renders on Vulkan, and
+`--uninstall` returns the exact stock kernel hash.
 
 ## What had to be solved
 
