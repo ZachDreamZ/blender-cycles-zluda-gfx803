@@ -1,0 +1,2 @@
+#pragma once
+/* NVRTC device build: host header stubbed; symbols come from the NVRTC builtin prelude. */

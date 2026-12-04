@@ -1,0 +1,2 @@
+#pragma once
+/* NVRTC device build: types come from the NVRTC builtin prelude. */
