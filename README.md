@@ -26,6 +26,16 @@ four decimals). Wall-clock speedup is **1.1–3.7×** depending on how CPU-bound
 GPU uses **15–32× fewer CPU-seconds** per frame, which is what matters when several renders run at
 once.
 
+### A real scene, and what "faster" costs
+
+The synthetic grid proves correctness; **MB-001** proves it on a machined bracket at 1280×960 with
+studio lights. At identical 64 spp settings the GPU takes **11.53 s** against **24.73 s** on the CPU.
+The same GPU frame with full-bounce presets takes **1.85 s** at 50.1 dB against a 256 spp CPU
+reference (6.2×, visually identical at 1:1) or **1.07 s** at 45.2 dB (10.8×). The interesting part is
+where the quality goes: cutting `diffuse_bounces` to 2 caps the image at 42.4 dB no matter how many
+samples you render. The ladder, the trap and the reproduce commands are in
+**[bench/mb001](bench/mb001/README.md)**.
+
 ## Status
 
 | | |
@@ -150,6 +160,7 @@ scripts/         build pipeline: prepare_tree -> build_kernel -> fix_copysign ->
 installer/       Setup-Cycles-GPU.exe source, its build script, the startup guard, the manual zip files
 shim/            NVRTC pre-include shims (NVRTC ships no <stdint.h>)
 tools/           the driver-level oracle (gputest.py), a verification render, image comparison
+bench/mb001/     the bracket scene, its five presets, the 256 spp reference and the quality ladder
 docs/INSTALL.md  one-click install, manual copy, uninstall, troubleshooting
 docs/EVIDENCE.md full measured evidence: verification matrix, isolation experiments, negative results
 docs/images/     the labelled comparison sheets used in this README
