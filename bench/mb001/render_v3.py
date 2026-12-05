@@ -45,6 +45,10 @@ PRESETS = {
                     denoising_quality="FAST", denoising_input_passes="RGB_ALBEDO_NORMAL"),
     "quality32": dict(FULL, samples=32, denoising_prefilter="FAST",
                       denoising_quality="FAST", denoising_input_passes="RGB"),
+    "high": dict(FULL, samples=32, denoising_prefilter="ACCURATE",
+                 denoising_quality="HIGH", denoising_input_passes="RGB_ALBEDO_NORMAL"),
+    "high16": dict(FULL, samples=16, denoising_prefilter="ACCURATE",
+                   denoising_quality="HIGH", denoising_input_passes="RGB_ALBEDO_NORMAL"),
 }
 if preset not in PRESETS:
     raise SystemExit("unknown preset " + preset)

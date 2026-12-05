@@ -31,10 +31,10 @@ once.
 The synthetic grid proves correctness; **MB-001** proves it on a machined bracket at 1280×960 with
 studio lights. At identical 64 spp settings the GPU takes **11.53 s** against **24.73 s** on the CPU.
 The same GPU frame with full-bounce presets takes **1.85 s** at 50.1 dB against a 256 spp CPU
-reference (6.2×, visually identical at 1:1) or **1.07 s** at 45.2 dB (10.8×). The interesting part is
-where the quality goes: cutting `diffuse_bounces` to 2 caps the image at 42.4 dB no matter how many
-samples you render. The ladder, the trap and the reproduce commands are in
-**[bench/mb001](bench/mb001/README.md)**.
+reference (6.2×, visually identical at 1:1), **7.81 s** at 55.2 dB (1.5×, 1.1 dB short of the
+11.5 s baseline), or **1.07 s** at 45.2 dB (10.8×). The interesting part is where the quality goes:
+cutting `diffuse_bounces` to 2 caps the image at 42.4 dB no matter how many samples you render. The
+ladder, the trap and the reproduce commands are in **[bench/mb001](bench/mb001/README.md)**.
 
 ## Status
 

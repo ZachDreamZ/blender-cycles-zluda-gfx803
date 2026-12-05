@@ -1,13 +1,14 @@
 """Production render presets for the MB-001 scene.
 
 Usage:
-  blender -b bracket-mb001.blend -P render_fast.py -- <out.png> [delivery|fast|quality] [--reps N] [--no-warm]
+  blender -b bracket-mb001.blend -P render_fast.py -- <out.png> [delivery|fast|quality|high] [--reps N] [--no-warm]
 
-delivery  2 spp, OIDN FAST on RGB      1.07 s   45.2 dB vs 256 spp truth
-fast      8 spp, OIDN FAST on RGB+AN   1.85 s   50.1 dB, visually identical at 1:1
-quality  16 spp, OIDN FAST on RGB+AN   2.56 s   52.0 dB
+delivery   2 spp, OIDN FAST on RGB       1.07 s   45.2 dB vs 256 spp truth
+fast       8 spp, OIDN FAST on RGB+AN    1.85 s   50.1 dB, visually identical at 1:1
+quality   16 spp, OIDN FAST on RGB+AN    2.56 s   52.0 dB
+high      32 spp, OIDN ACCURATE/HIGH     7.81 s   55.2 dB (1.1 dB below the 11.5 s baseline)
 
-All three keep 4 diffuse bounces. Cutting to 2 bounces caps quality at
+All presets keep 4 diffuse bounces. Cutting to 2 bounces caps quality at
 42.4 dB no matter how many samples are rendered, so it is not offered.
 """
 import bpy
@@ -25,12 +26,13 @@ if "--reps" in argv:
     reps = max(1, int(argv[argv.index("--reps") + 1]))
 
 PRESETS = {
-    "delivery": {"samples": 2, "passes": "RGB"},
-    "fast": {"samples": 8, "passes": "RGB_ALBEDO_NORMAL"},
-    "quality": {"samples": 16, "passes": "RGB_ALBEDO_NORMAL"},
+    "delivery": {"samples": 2, "prefilter": "FAST", "quality": "FAST", "passes": "RGB"},
+    "fast": {"samples": 8, "prefilter": "FAST", "quality": "FAST", "passes": "RGB_ALBEDO_NORMAL"},
+    "quality": {"samples": 16, "prefilter": "FAST", "quality": "FAST", "passes": "RGB_ALBEDO_NORMAL"},
+    "high": {"samples": 32, "prefilter": "ACCURATE", "quality": "HIGH", "passes": "RGB_ALBEDO_NORMAL"},
 }
 if preset not in PRESETS:
-    raise SystemExit("preset must be delivery, fast or quality")
+    raise SystemExit("preset must be delivery, fast, quality or high")
 cfg = PRESETS[preset]
 
 scene = bpy.context.scene
@@ -55,8 +57,8 @@ cy.use_adaptive_sampling = False
 cy.use_denoising = True
 cy.denoiser = "OPENIMAGEDENOISE"
 cy.denoising_input_passes = cfg["passes"]
-cy.denoising_prefilter = "FAST"
-cy.denoising_quality = "FAST"
+cy.denoising_prefilter = cfg["prefilter"]
+cy.denoising_quality = cfg["quality"]
 cy.max_bounces = 4
 cy.diffuse_bounces = 4
 cy.glossy_bounces = 4
@@ -101,7 +103,7 @@ result = {
     "warmup_s": warm_s,
     "times_s": times,
     "wall_s": wall,
-    "denoise": "OIDN FAST prefilter / FAST quality / " + cfg["passes"],
+    "denoise": "OIDN " + cfg["prefilter"] + " prefilter / " + cfg["quality"] + " quality / " + cfg["passes"],
     "bounces": {"max": 4, "diffuse": 4, "glossy": 4, "transmission": 0},
     "out": out_png,
 }
