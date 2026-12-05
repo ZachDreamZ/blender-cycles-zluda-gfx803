@@ -26,7 +26,10 @@ One preset per Blender process, 96×72 warm-up excluded, min of 7 reps
 | `fast` | 8 | FAST/FAST + RGB/ALB/NRM | 1.852 s | 6.23× | 50.12 dB | 0.99711 | 0.289% |
 | `delivery` | 2 | FAST/FAST + RGB | 1.070 s | 10.78× | 45.16 dB | 0.99438 | 1.080% |
 
-All rows keep **4 diffuse bounces**. The CPU baseline at the same 64 spp
+All rows keep **4 diffuse bounces**, with one exception: the 64 spp `baseline`
+row uses the 12-bounce preset in `render_v3.py`. At 16 spp the two settings
+agree within 0.06 dB; at 64 spp the 12-bounce row is **+0.33 dB** (measured in
+`reports/bench_v5.md`). The CPU baseline at the same 64 spp
 settings is 24.73 s, so the *patch itself* is worth 2.1× at equal settings;
 the table above is preset-vs-preset on the same GPU. Run-to-run spread on the
 7–12 s rows is about ±0.3 s (a fresh-process `render_fast.py high` measured
@@ -66,6 +69,21 @@ at 16 spp — glossy and transmission bounces are never taken in this scene.
   as the baseline, so 56.31 dB includes denoiser agreement; `FAST` candidates
   are penalised partly for using a different denoiser. The crops and the
   outlier share are the settings-independent check.
+
+## Later reports
+
+Two further rounds are in `reports/`:
+
+- **`reports/bench_v4.md`** — arithmetic. A self-built NVRTC fast-math kernel,
+  a scene-feature mask, and the ZLUDA failure mode that silently drops a module
+  it cannot parse.
+- **`reports/bench_v5.md`** — launch geometry. Block-size changes worth 0.5–1.6%
+  at bit-identical pixels, the full `shade_surface` occupancy curve, adaptive
+  sampling closed as inert at 8 spp, and the bounce optimum reversing between
+  8 and 64 spp.
+
+Nothing in either round changes the quality table above: the 8 spp `fast` row
+is still **50.12 dB**, reproduced at **1.229 s** on this machine in the v5 run.
 
 ## Reproduce
 

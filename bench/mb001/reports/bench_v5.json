@@ -1,0 +1,256 @@
+{
+ "meta": {
+  "date": "2026-12-05",
+  "scene": "bracket-mb001.blend",
+  "resolution": "1280x960",
+  "device": "AMD RX 590 GME (gfx803) via ZLUDA v5; OIDN on Ryzen 5 5600G",
+  "kernel": "NVRTC --use_fast_math (compute_86 PTX), tanh.approx.f32 rewritten to ex2/div, scene feature mask 0xC0000000; launch geometry shade 512 / intersect 1024 / shade_shadow 1024 / parallel primitives 1024 / init_from_camera 1024",
+  "protocol": "one variant per fresh Blender process, 3 renders per variant, 5 timed reps per render after a warm-up; min over all 15 timings, median of 3 scored renders",
+  "reference": "truth256.png, 256 spp CPU + OIDN ACCURATE/HIGH",
+  "persistent_data": true,
+  "parity_anchor": {
+   "s": 9.5535,
+   "psnr": 56.307,
+   "v4_s": 11.5921,
+   "v4_psnr": 56.31,
+   "note": "identical settings and identical PSNR; the 18% time difference also shows in the 8 spp base row (1.229 vs 1.458 s), so it is machine state, not the kernel. The paired v7-vs-blk512 measurement is -0.5% to -1.6%."
+  },
+  "paired_launch_geometry": [
+   {
+    "change": "intersect_closest / intersect_shadow 512 -> 1024",
+    "pairs": "4/4",
+    "delta_pct": -1.0
+   },
+   {
+    "change": "parallel primitives (active-index, prefix-sum, sorted-index) 512 -> 1024",
+    "pairs": "3/3",
+    "delta_pct": -0.6
+   },
+   {
+    "change": "shade_shadow 512 -> 1024",
+    "pairs": "3/3",
+    "delta_pct": -0.4
+   },
+   {
+    "change": "init_from_camera 512 -> 1024",
+    "pairs": "3/3",
+    "delta_pct": -0.7
+   },
+   {
+    "change": "the v6 stack vs the v4 blk512 base",
+    "pairs": "5/5",
+    "delta_pct": -0.9,
+    "note": "clean pairs -0.5/-0.6/-1.6%; changes share a critical path and do not add. v7 adds init_from_camera 1024 (3/3, -0.7%) measured separately."
+   }
+  ],
+  "caveats": [
+   "OIDN wedge: one of three s48_AN_bal renders collapsed to 40.69 dB (spread 13.5 dB). Median shown; rung not recommended.",
+   "Absolute times are ~18% below v4's at identical settings and identical PSNR; that is machine state, not a kernel gain.",
+   "Cross-session drift is +/-6%; only within-session paired numbers are compared.",
+   "8 spp base is bit-identical at 50.1240 dB to the pre-v5 blk512 measurement."
+  ],
+  "bounce_reversal": {
+   "8spp_12_bounces_delta_db": -2.09,
+   "64spp_12_bounces_vs_4_delta_db": 0.33,
+   "note": "variance dominates at 8 spp; bias dominates at 64 spp"
+  }
+ },
+ "prefix": "v5",
+ "rows": [
+  {
+   "name": "s2_AN",
+   "reps": 3,
+   "spp": 2,
+   "denoise": "FAST/FAST",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 0.8682,
+   "med_s": 0.9248,
+   "timings": 15,
+   "psnr": 45.112135897659556,
+   "psnr_spread": 0.0,
+   "ssim": 0.9954149127006531,
+   "pct_gt_5": 0.8217773437499999,
+   "speedup": 11.0
+  },
+  {
+   "name": "rgb_fast",
+   "reps": 3,
+   "spp": 8,
+   "denoise": "FAST/FAST",
+   "passes": "RGB",
+   "min_s": 1.157,
+   "med_s": 1.1819,
+   "timings": 15,
+   "psnr": 49.72355610935415,
+   "psnr_spread": 2.7257417791304306e-05,
+   "ssim": 0.9968101978302002,
+   "pct_gt_5": 0.2943522135416667,
+   "speedup": 8.26
+  },
+  {
+   "name": "base",
+   "reps": 3,
+   "spp": 8,
+   "denoise": "FAST/FAST",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 1.2292,
+   "med_s": 1.3687,
+   "timings": 15,
+   "psnr": 50.12399955547813,
+   "psnr_spread": 3.5030607122621404e-05,
+   "ssim": 0.9971100091934204,
+   "pct_gt_5": 0.28889973958333337,
+   "speedup": 7.77
+  },
+  {
+   "name": "dq_bal",
+   "reps": 3,
+   "spp": 8,
+   "denoise": "FAST/BALANCED",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 1.4898,
+   "med_s": 1.563,
+   "timings": 15,
+   "psnr": 50.42581143897956,
+   "psnr_spread": 0.00010209127771076965,
+   "ssim": 0.9975447654724121,
+   "pct_gt_5": 0.25830078125,
+   "speedup": 6.41
+  },
+  {
+   "name": "s12_AN_bal",
+   "reps": 3,
+   "spp": 12,
+   "denoise": "FAST/BALANCED",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 1.7981,
+   "med_s": 1.866,
+   "timings": 15,
+   "psnr": 51.15766574807047,
+   "psnr_spread": 2.1190214226862736e-05,
+   "ssim": 0.9977454543113708,
+   "pct_gt_5": 0.19669596354166666,
+   "speedup": 5.31
+  },
+  {
+   "name": "s16_AN",
+   "reps": 3,
+   "spp": 16,
+   "denoise": "FAST/FAST",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 1.8448,
+   "med_s": 1.8732,
+   "timings": 15,
+   "psnr": 52.027747313224594,
+   "psnr_spread": 3.2307408702081375e-05,
+   "ssim": 0.9978356957435608,
+   "pct_gt_5": 0.15738932291666666,
+   "speedup": 5.18
+  },
+  {
+   "name": "s16_AN_bal",
+   "reps": 3,
+   "spp": 16,
+   "denoise": "FAST/BALANCED",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 2.0955,
+   "med_s": 2.1252,
+   "timings": 15,
+   "psnr": 52.33677910625091,
+   "psnr_spread": 5.272707991821335e-05,
+   "ssim": 0.9980354905128479,
+   "pct_gt_5": 0.14152018229166669,
+   "speedup": 4.56
+  },
+  {
+   "name": "s32_AN",
+   "reps": 3,
+   "spp": 32,
+   "denoise": "FAST/FAST",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 3.0768,
+   "med_s": 3.1263,
+   "timings": 15,
+   "psnr": 53.292330328827084,
+   "psnr_spread": 4.951613766479568e-05,
+   "ssim": 0.9981144070625305,
+   "pct_gt_5": 0.10123697916666666,
+   "speedup": 3.11
+  },
+  {
+   "name": "s32_AN_bal",
+   "reps": 3,
+   "spp": 32,
+   "denoise": "FAST/BALANCED",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 3.3162,
+   "med_s": 3.3841,
+   "timings": 15,
+   "psnr": 53.84953592723682,
+   "psnr_spread": 1.2950153553958899e-05,
+   "ssim": 0.9983445405960083,
+   "pct_gt_5": 0.080078125,
+   "speedup": 2.88
+  },
+  {
+   "name": "s48_AN_bal",
+   "reps": 3,
+   "spp": 48,
+   "denoise": "FAST/BALANCED",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 4.7259,
+   "med_s": 4.7499,
+   "timings": 15,
+   "psnr": 54.23382787520784,
+   "psnr_spread": 13.546842336213352,
+   "ssim": 0.9984447956085205,
+   "pct_gt_5": 0.06201171875,
+   "speedup": 2.02
+  },
+  {
+   "name": "s32_AN_acc",
+   "reps": 3,
+   "spp": 32,
+   "denoise": "ACCURATE/HIGH",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 6.7171,
+   "med_s": 6.8251,
+   "timings": 15,
+   "psnr": 55.173832386868575,
+   "psnr_spread": 0.00010674193752890915,
+   "ssim": 0.9987520575523376,
+   "pct_gt_5": 0.054361979166666664,
+   "speedup": 1.42
+  },
+  {
+   "name": "s64_AN_acc",
+   "reps": 3,
+   "spp": 64,
+   "denoise": "ACCURATE/HIGH",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 9.447,
+   "med_s": 9.5833,
+   "timings": 15,
+   "psnr": 55.98131306538426,
+   "psnr_spread": 0.0001655263883861835,
+   "ssim": 0.9989160299301147,
+   "pct_gt_5": 0.031412760416666664,
+   "speedup": 1.01
+  },
+  {
+   "name": "parity",
+   "reps": 3,
+   "spp": 64,
+   "denoise": "ACCURATE/HIGH",
+   "passes": "RGB/ALB/NRM",
+   "min_s": 9.5535,
+   "med_s": 9.7497,
+   "timings": 15,
+   "psnr": 56.30655730632792,
+   "psnr_spread": 5.419584218913087e-05,
+   "ssim": 0.9989331960678101,
+   "pct_gt_5": 0.030843098958333336,
+   "speedup": 1.0
+  }
+ ]
+}
