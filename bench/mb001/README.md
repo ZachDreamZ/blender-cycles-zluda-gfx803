@@ -28,7 +28,9 @@ One preset per Blender process, 96×72 warm-up excluded, min of 7 reps
 
 All rows keep **4 diffuse bounces**. The CPU baseline at the same 64 spp
 settings is 24.73 s, so the *patch itself* is worth 2.1× at equal settings;
-the table above is preset-vs-preset on the same GPU.
+the table above is preset-vs-preset on the same GPU. Run-to-run spread on the
+7–12 s rows is about ±0.3 s (a fresh-process `render_fast.py high` measured
+8.09 s at the same 55.17 dB).
 
 ## The bounce trap (the reason the first bench was wrong)
 
