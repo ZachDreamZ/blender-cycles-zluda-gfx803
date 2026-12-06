@@ -244,6 +244,100 @@ A .blend deliberately saved with `device='CPU'` renders as `Path tracing on: ...
 Second check: CPU-time accounting. GPU renders show `RENDER_CPU / RENDER_WALL ≈ 0.8–1.0`; CPU
 renders show 6–9.
 
+## Performance work (2026-12-05)
+
+A separate optimisation pass, run after the kernel was already correct. One scene
+(MB-001 bracket: 2 meshes, 11,314 tris, 2 sun lights, one Principled BSDF plus a
+Background node), 1280x960, 8 spp, OpenImageDenoise. Quality is scored against a
+256 spp ground-truth render; time is `min_s` from the render harness on an idle
+box, A/B interleaved within one session.
+
+**The correctness gate is binary.** The same image, scored two ways:
+
+| kernel | PSNR | SSIM | % pixels > 5/255 |
+|---|---|---|---|
+| correct (v7, all lean variants, duplicates) | **32.5140** | **0.800792** | **17.6564** |
+| broken (any ablated interpreter) | 5.3045 | 0.203660 | 79.0006 |
+
+Those two rows are reproducible to 4 decimals, which makes them a usable gate: a
+kernel is either "identically 32.5140" or visibly wrong.
+
+### What survived
+
+| change | measured | evidence |
+|---|---|---|
+| `--use_fast_math` | median −1.4 %, best −2.0 % | 10/10 interleaved pairs faster, output bit-identical |
+| `__KERNEL_LEAN__` + mask `0xC0000000` | 0.8–1.1 % | vs a same-source non-lean control built for the comparison; 7–10 px at 1/255, inside the run-to-run spread |
+| shade 512, intersect/shadow/init 1024 | faster than the 384 default on every entry | `.maxntid` text edit, A/B per entry |
+| 4 bounces at low spp | free | 2 spp: 41.42 → 45.16 dB vs the same render with 2 bounces |
+
+Idle floor for the optimized kernel: **0.6881–0.6970 s** at 8 spp without
+denoising. The sample ladder is linear and clean —
+1 spp 0.1841, 2 0.2662, 4 0.4139, 8 0.7074, 16 1.3034, 32 2.5158 s — i.e.
+`time ≈ 0.109 s + 0.0752 s/spp`.
+
+### Cost map
+
+Two deliberately wrong kernels bound the hot path (ABBA against the control):
+
+| kernel | time | vs control |
+|---|---|---|
+| `abl_nosvm` (no shader evaluation) | 0.6083 / 0.6094 s | **−15.1 %** |
+| `abl_nonee` (no direct lighting) | 0.5715 / 0.5718 s | **−20.2 %** |
+
+So shader evaluation is ~15 %, next-event estimation ~20 %, and the remaining
+~65 % is rays, `ShaderData` setup and film accumulation. That 65 % is why the
+kernel is latency-bound: 128 VGPRs gives 8 waves/CU (25 % occupancy), and forcing
+12 waves with an 84-register cap measured **slower** — the ILP is worth more than
+the occupancy.
+
+### What did not survive
+
+Each of these was built, gated where it changed pixels, and timed. None is a win
+on this stack.
+
+| hypothesis | result |
+|---|---|
+| smaller `ShaderData` (`MAX_CLOSURE` 8–56) | 32/40/48/56 flat within ±1.4 %; **16 is +16.7 % slower** and 8 crashed once. The only signal is a private-segment bank-conflict cliff at `private_B % 128 == 0`; the default sits on the good side by luck |
+| smaller SVM stack (`SVM_STACK_SIZE` 16, 8) | **broken: 30.601 dB** — the two-node shaders still use more than 16 slots, so 255 is not slack |
+| scene-pinned SVM node mask (BSDF\|EMISSION) | PTX −13.2 % (855 KB of interpreter deleted), ELF blob 2.79 → 2.42 MB, **but `shade_light_nee` stays 105,808 B and timing is neutral** — the deleted bodies are already dead-stripped, the switch keeps the rest |
+| `__KERNEL_ULTRA__` (undef volume/hair/SSS/AO/MNEE/motion) | PTX **byte-identical** to the plain lean build (SHA256 `d029e747…`). `__VOLUME__` is already undefined by the host feature mask, so the group could only ever be a no-op |
+| bigger/smaller BVH stack (`BVH_STACK_SIZE` 32/192) | pixel-inert (4–9 px at 1/255), no timing change |
+| `--noinline` | **−10.8 %**, rejected 4/4; module grew 85 % |
+| `.maxnreg` / `.minnctapersm` | ignored by COMGR (registers stay 128) |
+| `ld.global.nc` on the intersect kernels | neutral to slower |
+| `--prec-div=false`, `--prec-sqrt=false`, `--extra-device-vectorization`, `restrict` | inert or slower |
+| pixel filter (BOX/GAUSSIAN, width), dither, png compression | no effect on `min_s` |
+| tile size (64…2048) | 2048 is best at 1.458 s; 64 is 8.915 s |
+| fast GI, caustics off, light tree off, clamping | light tree off −0.79 dB for −2.8 %; the rest inert |
+| GPU denoising | impossible here, see below |
+| RGB-only denoiser input | 49.150 dB @ 1.671 s vs 50.124 @ 1.428 s with albedo+normal — loses |
+| albedo-only (drop normal) | 50.2685 dB @ 1.52 s vs 50.4258 @ 1.64 s — **−0.157 dB for −7.3 %**, a real frontier rung, not a free win |
+| adaptive sampling at 8 spp | inert; the estimated error exceeds the UI maximum of 0.9 for every pixel, so it never oversamples |
+
+### Driver and runtime
+
+| item | finding |
+|---|---|
+| GPU clocks under load | **1,440 MHz engine / 2,000 MHz memory** (ADL, 23 samples at exactly that pair, 100 % activity) vs 300/400 idle — no downclocking, so every timing above is at rated clock |
+| first `cuModuleLoadData` | **514.7 ms even for a 77-byte PTX**; the second tiny load is 7.6 ms. ~480–500 ms is one-time COMGR/LLVM initialisation, not our kernel |
+| feeding ZLUDA's own gfx803 ELF | renders **bit-identically** and saves ~3 % of startup on a 64×48 probe; not worth locking the recipe to a gfx803 binary |
+| OIDN CUDA device | `oidnNewDevice(3)` returns a handle, `oidnCommitDevice` fails with code 5 `operation not supported`; the shipped plugin imports `cuModuleLoadFatBinary` and carries only sm_100/sm_120 cubins |
+| OIDN HIP device | double-blocked: imports `amdhip64_7.dll` (only `amdhip64`/`amdhip64_6` exist) and its HSACO list has no gfx803 |
+| HIP runtimes on the box | four copies of `amdhip64.dll`, all version 10.0.3584.0 — there is no second runtime to swap |
+| ZLUDA wave64 slow mode | crashes in `integrator_sort_bucket_pass`; upstream documents it as MI200-only |
+| device `printf` | not plumbed to stdout under ZLUDA |
+
+### Build recipe
+
+The kernel in the slot during this work is the optimized build, PTX **6,471,629 B**
+(SHA256 `2D75FDDA…`), installed as a 759,411 B zstd blob. `-Optimize` in
+`scripts/build_kernel.ps1` reproduces that pipeline: fast-math, feature mask,
+`__KERNEL_LEAN__`, then `fix_copysign` → `strip_surface` → `fix_tanh` →
+`retune_launch` → install. `fix_tanh` is required even though this scene has no
+tanh node: the Principled BSDF compiles one into the closures, and ZLUDA drops the
+whole module when it meets `tanh.approx.f32`.
+
 ## Hardware
 
 - GPU: AMD Radeon RX 590 GME, Polaris 30, **gfx803**, 4 GB. Driver 31.0.21925.1001.

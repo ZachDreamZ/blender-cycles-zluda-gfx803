@@ -38,6 +38,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--arch", default="compute_86")
+    ap.add_argument("--fast-math", action="store_true",
+                    help="compile with --use_fast_math, as Blender does for its own kernels")
+    ap.add_argument("--nvrtc-opt", action="append", default=[],
+                    help="extra NVRTC option, e.g. --nvrtc-opt=--prec-div=false")
     ap.add_argument("-D", dest="defs", action="append", default=[])
     args = ap.parse_args()
 
@@ -81,6 +85,10 @@ def main():
         "-DNDEBUG",
         "-diag-suppress=47",
     ]
+    if args.fast_math:
+        opts.append("--use_fast_math")
+    for o in args.nvrtc_opt:
+        opts.append(o)
     for d in args.defs:
         opts.append("-D" + d)
 

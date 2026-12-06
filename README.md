@@ -119,15 +119,44 @@ reference. `tools/gputest.py` is that oracle, generalised.
 | and/or rewrite | 136 | 132 | 0.985 |
 | **abs/neg/setp/selp, sign source first** | **136** | **0** | **0.000000** |
 
+## Performance (measured)
+
+The kernel above already renders; this section is about making the same image arrive
+sooner. Everything here is measured on one scene (MB-001 bracket, 1280×960, 8 spp,
+OpenImageDenoise) against a 256 spp ground truth, with the renderer as the only
+variable. dB is timing-independent; times are same-session interleaved A/B pairs.
+
+| change | effect | how it was checked |
+|---|---|---|
+| `--use_fast_math` | median **−1.4 %**, best −2.0 % | 10/10 interleaved pairs faster, output bit-identical |
+| `__KERNEL_LEAN__` + feature mask `0xC0000000` | **0.8–1.1 %** | pixel gate: 7–10 px at 1/255, inside the idle run-to-run spread |
+| launch geometry: shade 512, intersect / shadow / init 1024 | faster than 384 on every entry it touches | `.maxntid` sweep of all entries, then A/B |
+| 4 bounces instead of 2 | free at 8 spp | 2 spp quality 41.4 → 45.2 dB at no measurable cost |
+
+`-Optimize` enables the first three; that is what the local rig renders with. The default
+build still follows the published recipe.
+
+The cost map comes from two kernels that deliberately break the image: shader evaluation
+**15 %**, direct lighting **20 %**, and the remaining **65 %** is rays, `ShaderData` setup and
+film accumulation. This render is latency-bound, not code-size-bound — removing 40 % of the
+module costs 3 %, adding 85 % costs 11 %, and a scene-pinned node mask that deletes 855 KB of
+SVM interpreter is timing-neutral because the reachable code is unchanged.
+
+Everything that did not survive measurement is recorded in
+[docs/EVIDENCE.md](docs/EVIDENCE.md), including the leads that looked promising: a smaller
+`ShaderData`, a smaller SVM stack, bigger and smaller BVH stacks, GPU denoising, a pinned
+pixel filter, 12-wave occupancy, `--noinline`, and the driver-side shortcuts.
+
 ## Build it yourself
 
 Prerequisites: Blender 5.3 installed, ZLUDA 3.9.6 (`rocm5`) unpacked next to `blender.exe` together
-with `amd_comgr_2.dll`, and the CUDA NVRTC 12.x redistributable.
+with `amd_comgr_2.dll`, and NVRTC 12.x — either the CUDA toolkit or `pip install
+nvidia-cuda-nvrtc-cu12`. The scripts auto-discover it from `CUDA_PATH`, the standard toolkit
+location, or `site-packages\nvidia\cuda_nvrtc\bin`; `NVRTC_DIR` overrides that.
 
 ```powershell
 # one-time: point the scripts at your install (or pass -BlenderDir)
 $env:BLENDER_DIR = "C:\Program Files\Blender Foundation\Blender 5.3"
-$env:NVRTC_DIR   = "C:\path\to\nvidia\cuda_nvrtc\bin"
 
 # 1. patch the driver-version gate in your copy of nvcuda.dll (backup kept as .orig)
 python scripts\patch_nvcuda.py "$env:BLENDER_DIR\nvcuda.dll"
@@ -136,7 +165,8 @@ python scripts\patch_nvcuda.py "$env:BLENDER_DIR\nvcuda.dll"
 python scripts\prepare_tree.py
 
 # 3. build and install (≈90 s compile; first JIT after this is ≈150–175 s, then cached)
-powershell -File scripts\build_kernel.ps1
+powershell -File scripts\build_kernel.ps1            # published recipe
+powershell -File scripts\build_kernel.ps1 -Optimize  # + fast-math, lean features, launch geometry
 ```
 
 Verify that the GPU is really rendering — do **not** trust `scene.cycles.device == 'GPU'`, it is a
@@ -156,7 +186,8 @@ an install-level startup script.
 ## Repo layout
 
 ```
-scripts/         build pipeline: prepare_tree -> build_kernel -> fix_copysign -> strip_surface -> install
+scripts/         build pipeline: prepare_tree -> build_kernel -> fix_copysign -> strip_surface
+                 -> fix_tanh -> (retune_launch with -Optimize) -> install_ptx
 installer/       Setup-Cycles-GPU.exe source, its build script, the startup guard, the manual zip files
 shim/            NVRTC pre-include shims (NVRTC ships no <stdint.h>)
 tools/           the driver-level oracle (gputest.py), a verification render, image comparison

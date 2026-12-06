@@ -97,7 +97,14 @@ def nvrtc_dir():
     """Directory holding nvrtc64_120_0.dll."""
     env = os.environ.get("NVRTC_DIR")
     if env:
-        return env
+        if os.path.isdir(env) and (glob.glob(os.path.join(env, "nvrtc64_120_0.dll")) or
+                                   glob.glob(os.path.join(env, "libnvrtc.so"))):
+            return env
+        # A stale NVRTC_DIR (e.g. a pip wheel unpacked under %TEMP%) must not
+        # shadow a working install; fall through to auto-discovery instead of
+        # failing later inside add_dll_directory.
+        print("warning: NVRTC_DIR=%s does not contain NVRTC, ignoring it" % env,
+              file=sys.stderr)
     cands = []
     cuda_path = os.environ.get("CUDA_PATH")
     if cuda_path:
