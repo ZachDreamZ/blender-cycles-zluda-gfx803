@@ -1,9 +1,15 @@
-# Cycles path tracing on an AMD RX 590 (gfx803) through ZLUDA
+# Blender Cycles on AMD Polaris with ZLUDA
 
-> **Just want it working?** [Download `Setup-Cycles-GPU.exe`](https://github.com/ZachDreamZ/blender-cycles-zluda-gfx803/releases/latest), double-click,
-> render. It finds Blender 5.3, installs four files, and hash-checks each one. Copy-by-hand
-> instructions, a drop-in zip, uninstall and troubleshooting are in
-> **[docs/INSTALL.md](docs/INSTALL.md)**.
+Render Blender 5.3 Cycles scenes on AMD Polaris GPUs such as the RX 590. Includes a Windows installer, ZLUDA setup notes and verified render comparisons.
+
+## First run
+
+[Installation](#install) · [Render comparisons](bench/mb001/README.md) · [Build guide](#build-it-yourself)
+
+1. **Set up.** Check the [Windows and GPU requirements](#install), close Blender and run `Setup-Cycles-GPU.exe` from [Releases](https://github.com/ZachDreamZ/blender-cycles-zluda-gfx803/releases/latest). Review the proposed changes before installing.
+2. **Try it.** Run `Setup-Cycles-GPU.exe --check`, then render a small scene with Cycles. Compare your setup with the [verification screenshot](docs/images/verification.png). See the [manual](docs/INSTALL.md) for troubleshooting and removal.
+
+## Why the RX 590 needs a different kernel
 
 Blender 5.3 ships Cycles kernels for CUDA (SASS cubins), HIP (gfx1010+) and oneAPI. A Polaris card
 such as the **RX 590 is gfx803**, which none of those cover. ZLUDA can translate CUDA to HIP on
